@@ -114,8 +114,10 @@ class ScheduleAPI(object):
             self.raise_error("Run schedule failed", res, body)
         js = self.checked_json(body, ["jobs"])
         def job(m):
+            """TODO: Implement this function"""
             job_id = m.get("job_id")
-            scheduled_at = self._parsedate(self.get_or_else(m, "scheduled_at", "1970-01-01T00:00:00Z"), "%Y-%m-%dT%H:%M:%SZ")
             t = m.get("type", "?")
-            return (job_id, t, scheduled_at)
+            status = m.get("status")
+            scheduled_at = self._parsedate(self.get_or_else(m, "scheduled_at", "1970-01-01T00:00:00Z"), "%Y-%m-%dT%H:%M:%SZ")
+            return (job_id, t, status, scheduled_at)
         return [ job(m) for m in js["jobs"] ]
