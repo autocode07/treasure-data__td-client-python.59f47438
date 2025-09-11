@@ -66,6 +66,13 @@ class ScheduleAPI(object):
     def update_schedule(self, name, params=None):
         """
         TODO: add docstring
+
+        Args:
+            name (str): Target scheduled query name.
+            params (dict): Extra parameteres.
+
+                - type (str):
+                    Query type. {"presto", "hive"}. Default: "hive"
         """
         params = {} if params is None else params
         with self.post("/v3/schedule/update/%s" % (urlquote(str(name))), params) as res:

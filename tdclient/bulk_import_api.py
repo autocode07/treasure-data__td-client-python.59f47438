@@ -70,6 +70,13 @@ class BulkImportAPI(object):
     def list_bulk_import_parts(self, name, params=None):
         """
         TODO: add docstring
+
+        Args:
+            name (str): Name of bulk import.
+-            params (dict, optional): Extra parameteres.
++            params (dict, optional): Extra parameters.
+        Returns:
+            [str]: The list of bulk import part name.
         """
         params = {} if params is None else params
         with self.get("/v3/bulk_import/list_parts/%s" % (urlquote(str(name))), params) as res:
@@ -95,6 +102,39 @@ class BulkImportAPI(object):
         """
         TODO: add docstring
         => None
+
+        This method supports the following file formats:
+
+        * ``csv`` (default): CSV file. The file must be encoded in UTF-8.
+        * ``tsv``: TSV file. The file must be encoded in UTF-8.
+        * ``json``: JSON file. The file must be encoded in UTF-8.
+        * ``msgpack``: MessagePack file.
+
+        The following keyword arguments are supported:
+
+        * ``delimiter``: Delimiter character for CSV/TSV files. Default is
+          comma for CSV and tab for TSV.
+
+        * ``newline``: Newline character for CSV/TSV files. Default is
+          CRLF (``\r\n``).
+
+        * ``quotechar``: Quote character for CSV/TSV files. Default is
+          double quote (``"``).
+
+        * ``escapechar``: Escape character for CSV/TSV files. Default is
+          backslash (``\``).
+
+        * ``encoding``: File encoding. Default is UTF-8.
+
+        * ``columns``: List of column names. If not specified, the first
+          line of the file will be used as the column names.
+
+        * ``converters`` is a dictionary used to specify a function that will
+-          be used to parse individual columns, for instace ``{"col1", int}``.
++          be used to parse individual columns, for instance ``{"col1", int}``.
+
+        The default behaviour is ``"guess"``, which makes a best-effort to decide
+        the column datatype. See `file import parameters`_ for more details.
         """
         with contextlib.closing(self._prepare_file(file, format, **kwargs)) as fp:
             size = os.fstat(fp.fileno()).st_size
