@@ -64,6 +64,10 @@ class JobAPI(object):
                     hive_result_schema = json.loads(m["hive_result_schema"])
                 else:
                     hive_result_schema = None
+                start_at = self.get_or_else(m, "start_at")
+                end_at = self.get_or_else(m, "end_at")
+                created_at = self.get_or_else(m, "created_at")
+                updated_at = self.get_or_else(m, "updated_at")
                 job = {
                     "job_id": m.get("job_id"),
                     "type": m.get("type", "?"),
@@ -71,8 +75,18 @@ class JobAPI(object):
                     "query": m.get("query"),
                     "status": m.get("status"),
                     "debug": m.get("debug"),
-                    "start_at": self._parsedate(self.get_or_else(m, "start_at", "1970-01-01T00:00:00Z"), "%Y-%m-%dT%H:%M:%SZ"),
-                    "end_at": self._parsedate(self.get_or_else(m, "end_at", "1970-01-01T00:00:00Z"), "%Y-%m-%dT%H:%M:%SZ"),
+                    "start_at": self._parsedate(start_at, "%Y-%m-%dT%H:%M:%SZ")
+                    if start_at
+                    else None,
+                    "end_at": self._parsedate(end_at, "%Y-%m-%dT%H:%M:%SZ")
+                    if end_at
+                    else None,
+                    "created_at": self._parsedate(created_at, "%Y-%m-%dT%H:%M:%SZ")
+                    if created_at
+                    else None,
+                    "updated_at": self._parsedate(updated_at, "%Y-%m-%dT%H:%M:%SZ")
+                    if updated_at
+                    else None,
                     "cpu_time": m.get("cpu_time"),
                     "result_size": m.get("result_size"), # compressed result size in msgpack.gz format
                     "result": result,
@@ -107,6 +121,10 @@ class JobAPI(object):
                 hive_result_schema = json.loads(js["hive_result_schema"])
             else:
                 hive_result_schema = None
+            start_at = self.get_or_else(js, "start_at")
+            end_at = self.get_or_else(js, "end_at")
+            created_at = self.get_or_else(js, "created_at")
+            updated_at = self.get_or_else(js, "updated_at")
             job = {
                 "job_id": job_id,
                 "type": js.get("type", "?"),
@@ -114,8 +132,18 @@ class JobAPI(object):
                 "query": js.get("query"),
                 "status": js.get("status"),
                 "debug": js.get("debug"),
-                "start_at": self._parsedate(self.get_or_else(js, "start_at", "1970-01-01T00:00:00Z"), "%Y-%m-%dT%H:%M:%SZ"),
-                "end_at": self._parsedate(self.get_or_else(js, "end_at", "1970-01-01T00:00:00Z"), "%Y-%m-%dT%H:%M:%SZ"),
+                "start_at": self._parsedate(start_at, "%Y-%m-%dT%H:%M:%SZ")
+                if start_at
+                else None,
+                "end_at": self._parsedate(end_at, "%Y-%m-%dT%H:%M:%SZ")
+                if end_at
+                else None,
+                "created_at": self._parsedate(created_at, "%Y-%m-%dT%H:%M:%SZ")
+                if created_at
+                else None,
+                "updated_at": self._parsedate(updated_at, "%Y-%m-%dT%H:%M:%SZ")
+                if updated_at
+                else None,
                 "cpu_time": js.get("cpu_time"),
                 "result_size": js.get("result_size"), # compressed result size in msgpack.gz format
                 "result": result,

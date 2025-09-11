@@ -341,10 +341,23 @@ class API(AccessControlAPI, AccountAPI, BulkImportAPI, ConnectorAPI, DatabaseAPI
         return (url, _headers)
 
     def send_request(self, method, url, fields=None, body=None, **kwargs):
+        def as_bytes(s, encoding):
+            return s.encode(encoding) if isinstance(s, str) else s
+
         if body is None:
-            return self.http.request(method, url, fields=fields, **kwargs)
+            return self.http.request(
+                method,
+                url,
+                fields=fields,
+                **kwargs
+            )
         else:
-            return self.http.urlopen(method, url, body=body, **kwargs)
+            return self.http.urlopen(
+                method,
+                url,
+                body=body,
+                **kwargs
+            )
 
     def raise_error(self, msg, res, body):
         status_code = res.status
@@ -372,18 +385,6 @@ class API(AccessControlAPI, AccountAPI, BulkImportAPI, ConnectorAPI, DatabaseAPI
             raise APIError("Unexpected API response: %s: %s" % (repr(missing), repr(body)))
         return js
 
-    def sleep(self, secs):
-        warnings.warn("sleep(secs) will be removed from future release. Please use time.sleep(secs)", category=DeprecationWarning)
-        time.sleep(secs)
-
-    def parsedate(self, s):
-        warnings.warn("parsedate(secs) will be removed from future release. Please use datetime.strptime(date_string, fmt) or other.", category=DeprecationWarning)
-        try:
-            return self._parsedate(s, None)
-        except ValueError:
-            log.warn("Failed to parse date string: %s" % (s,))
-            return None
-
     def _parsedate(self, s, fmt):
         # TODO: parse datetime with using format string
         # for now, this ignores given format string since API may return date in ambiguous format :(
@@ -395,7 +396,13 @@ class API(AccessControlAPI, AccountAPI, BulkImportAPI, ConnectorAPI, DatabaseAPI
 
     def get_or_else(self, hashmap, key, default_value=None):
         value = hashmap.get(key)
-        return default_value if value is None else value
+        if value is None:
+            return default_value
+        else:
+            if 0 < len(value.strip()):
+                return value
+            else:
+                return default_value
 
     def close(self):
         # urllib3 doesn't allow to close all connections immediately.
