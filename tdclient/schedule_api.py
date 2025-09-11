@@ -17,6 +17,19 @@ class ScheduleAPI(object):
         """
         TODO: add docstring
         => start:str
+                - cron (str, optional):
+                    Schedule of the query.
+                    {``"@daily"``, ``"@hourly"``, ``"10 * * * *"`` (custom cron)}
+                    See also: https://support.treasuredata.com/hc/en-us/articles/360001451088-Scheduled-Jobs-Web-Console
+                - delay (int, optional):
+                    A delay ensures all buffered events are imported
+                    before running the query. Default: 0
+                - query (str):
+                    Is a language used to retrieve, insert, update and modify
+                    data. See also: https://support.treasuredata.com/hc/en-us/articles/360012069493-SQL-Examples-of-Scheduled-Queries
+                - priority (int, optional):
+                    Priority of the query.
+                    Range is from -2 (very low) to 2 (very high). Default: 0
         """
         params = {} if params is None else params
         params.update({"type": params.get("type", "hive")})
@@ -66,6 +79,19 @@ class ScheduleAPI(object):
     def update_schedule(self, name, params=None):
         """
         TODO: add docstring
+                - cron (str, optional):
+                    Schedule of the query.
+                    {``"@daily"``, ``"@hourly"``, ``"10 * * * *"`` (custom cron)}
+                    See also: https://support.treasuredata.com/hc/en-us/articles/360001451088-Scheduled-Jobs-Web-Console
+                - delay (int, optional):
+                    A delay ensures all buffered events are imported
+                    before running the query. Default: 0
+                - query (str):
+                    Is a language used to retrieve, insert, update and modify
+                    data. See also: https://support.treasuredata.com/hc/en-us/articles/360012069493-SQL-Examples-of-Scheduled-Queries
+                - priority (int, optional):
+                    Priority of the query.
+                    Range is from -2 (very low) to 2 (very high). Default: 0
         """
         params = {} if params is None else params
         with self.post("/v3/schedule/update/%s" % (urlquote(str(name))), params) as res:

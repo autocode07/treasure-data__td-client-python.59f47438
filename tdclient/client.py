@@ -506,6 +506,19 @@ class Client(object):
         """
         TODO: add docstring
         => first_time:datetime.datetime
+            - cron (str, optional):
+                 Schedule of the query.
+                 {``"@daily"``, ``"@hourly"``, ``"10 * * * *"`` (custom cron)}
+                 See also: https://support.treasuredata.com/hc/en-us/articles/360001451088-Scheduled-Jobs-Web-Console
+            - delay (int, optional):
+                 A delay ensures all buffered events are imported
+                 before running the query. Default: 0
+            - query (str):
+                 Is a language used to retrieve, insert, update and modify
+                 data. See also: https://support.treasuredata.com/hc/en-us/articles/360012069493-SQL-Examples-of-Scheduled-Queries
+            - priority (int, optional):
+                 Priority of the query.
+                 Range is from -2 (very low) to 2 (very high). Default: 0
         """
         if "cron" not in params:
             raise ValueError("'cron' option is required")
@@ -536,6 +549,19 @@ class Client(object):
         """
         TODO: add docstring
         [:class:`tdclient.models.ScheduledJob`]
+            - cron (str, optional):
+                 Schedule of the query.
+                 {``"@daily"``, ``"@hourly"``, ``"10 * * * *"`` (custom cron)}
+                 See also: https://support.treasuredata.com/hc/en-us/articles/360001451088-Scheduled-Jobs-Web-Console
+            - delay (int, optional):
+                 A delay ensures all buffered events are imported
+                 before running the query. Default: 0
+            - query (str):
+                 Is a language used to retrieve, insert, update and modify
+                 data. See also: https://support.treasuredata.com/hc/en-us/articles/360012069493-SQL-Examples-of-Scheduled-Queries
+            - priority (int, optional):
+                 Priority of the query.
+                 Range is from -2 (very low) to 2 (very high). Default: 0
         """
         params = {} if params is None else params
         self.api.update_schedule(name, params)
