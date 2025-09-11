@@ -136,28 +136,11 @@ class API(AccessControlAPI, AccountAPI, BulkImportAPI, ConnectorAPI, DatabaseAPI
     def endpoint(self):
         return self._endpoint
 
-    def _init_http(self, http_proxy=None, **kwargs):
-        if http_proxy is None:
-            return urllib3.PoolManager(**kwargs)
-        else:
-            if http_proxy.startswith("http://"):
-                return self._init_http_proxy(http_proxy, **kwargs)
-            else:
-                return self._init_http_proxy("http://%s" % (http_proxy,), **kwargs)
-
-    def _init_http_proxy(self, http_proxy, **kwargs):
-        pool_options = dict(kwargs)
-        p = urlparse.urlparse(http_proxy)
-        scheme = p.scheme
-        netloc = p.netloc
-        if "@" in netloc:
-            auth, netloc = netloc.split("@", 2)
-            pool_options["proxy_headers"] = urllib3.make_headers(proxy_basic_auth=auth)
-        return urllib3.ProxyManager("%s://%s" % (scheme, netloc), **pool_options)
-
-    def get(self, path, params=None, headers=None, **kwargs):
-        headers = {} if headers is None else dict(headers)
-        headers["accept-encoding"] = "deflate, gzip"
+    def get(self, path, params=None, **kwargs):
+        params = {} if params is None else params
+        headers = {
+            "accept-encoding": "deflate, gzip",
+        }
         url, headers = self.build_request(path=path, headers=headers, **kwargs)
 
         log.debug("REST GET call:\n  headers: %s\n  path: %s\n  params: %s", repr(headers), repr(path), repr(params))
@@ -171,7 +154,7 @@ class API(AccessControlAPI, AccountAPI, BulkImportAPI, ConnectorAPI, DatabaseAPI
         response = None
         while True:
             try:
-                response = self.send_request("GET", url, fields=params, headers=headers, decode_content=True, preload_content=False)
+                response = self.http.request("GET", url, fields=params, headers=headers, decode_content=True, preload_content=False)
                 # retry if the HTTP error code is 500 or higher and we did not run out of retrying attempts
                 if response.status < 500:
                     break
@@ -192,9 +175,9 @@ class API(AccessControlAPI, AccountAPI, BulkImportAPI, ConnectorAPI, DatabaseAPI
 
         return contextlib.closing(response)
 
-    def post(self, path, params=None, headers=None, **kwargs):
-        headers = {} if headers is None else dict(headers)
-        url, headers = self.build_request(path=path, headers=headers, **kwargs)
+    def post(self, path, params=None, **kwargs):
+        params = {} if params is None else params
+        url, headers = self.build_request(path=path, headers={}, **kwargs)
 
         log.debug("REST POST call:\n  headers: %s\n  path: %s\n  params: %s", repr(headers), repr(path), repr(params))
 
@@ -206,18 +189,10 @@ class API(AccessControlAPI, AccountAPI, BulkImportAPI, ConnectorAPI, DatabaseAPI
         # parameter 'retry_post_requests'. The total number of retries cumulatively
         # should not exceed 10 minutes / 600 seconds
 
-        # use `params` as request parameter if it is a `dict`.
-        # otherwise, use it as byte string of request body.
-        body = fields = None
-        if isinstance(params, dict):
-            fields = params
-        else:
-            body = params
-
         response = None
         while True:
             try:
-                response = self.send_request("POST", url, fields=fields, body=body, headers=headers, decode_content=True, preload_content=False)
+                response = self.http.request("POST", url, fields=params, headers=headers, decode_content=True, preload_content=False)
                 # if the HTTP error code is 500 or higher and the user requested retrying
                 # on post request, attempt a retry
                 if response.status < 500:
@@ -242,11 +217,10 @@ class API(AccessControlAPI, AccountAPI, BulkImportAPI, ConnectorAPI, DatabaseAPI
 
         return contextlib.closing(response)
 
-    def put(self, path, bytes_or_stream, size, headers=None, **kwargs):
-        headers = {} if headers is None else dict(headers)
+    def put(self, path, bytes_or_stream, size, **kwargs):
+        headers = {}
         headers["content-length"] = str(size)
-        if "content-type" not in headers:
-            headers["content-type"] = "application/octet-stream"
+        headers["content-type"] = "application/octet-stream"
         url, headers = self.build_request(path=path, headers=headers, **kwargs)
 
         log.debug("REST PUT call:\n  headers: %s\n  path: %s\n  body: <omitted>", repr(headers), repr(path))
@@ -271,7 +245,7 @@ class API(AccessControlAPI, AccountAPI, BulkImportAPI, ConnectorAPI, DatabaseAPI
 
         response = None
         try:
-            response = self.send_request("PUT", url, body=stream, headers=headers, decode_content=True, preload_content=False)
+            response = self.http.urlopen("PUT", url, body=stream, headers=headers, decode_content=True, preload_content=False)
             if response.status < 500:
                 pass
             else:
@@ -280,42 +254,6 @@ class API(AccessControlAPI, AccountAPI, BulkImportAPI, ConnectorAPI, DatabaseAPI
             raise(APIError("Error: %s" % (repr(response))))
 
         log.debug("REST PUT response:\n  headers: %s\n  status: %d\n  body: <omitted>", repr(dict(response.getheaders())), response.status)
-
-        return contextlib.closing(response)
-
-    def delete(self, path, params=None, headers=None, **kwargs):
-        headers = {} if headers is None else dict(headers)
-        url, headers = self.build_request(path=path, headers=headers, **kwargs)
-
-        log.debug("REST DELETE call:\n  headers: %s\n  path: %s\n  params: %s", repr(headers), repr(path), repr(params))
-
-        # up to 7 retries with exponential (base 2) back-off starting at 'retry_delay'
-        retry_delay = 5
-        cumul_retry_delay = 0
-
-        # for both exceptions and 500+ errors retrying is enabled by default.
-        # The total number of retries cumulatively should not exceed 10 minutes / 600 seconds
-        response = None
-        while True:
-            try:
-                response = self.send_request("DELETE", url, fields=params, headers=headers, decode_content=True, preload_content=False)
-                # retry if the HTTP error code is 500 or higher and we did not run out of retrying attempts
-                if response.status < 500:
-                    break
-                else:
-                    log.warn("Error %d: %s. Retrying after %d seconds... (cumulative: %d/%d)", response.status, response.data, retry_delay, cumul_retry_delay, self._max_cumul_retry_delay)
-            except ( urllib3.exceptions.TimeoutStateError, urllib3.exceptions.TimeoutError, urllib3.exceptions.PoolError, socket.error ):
-                pass
-
-            if cumul_retry_delay <= self._max_cumul_retry_delay:
-                log.warn("Retrying after %d seconds... (cumulative: %d/%d)", retry_delay, cumul_retry_delay, self._max_cumul_retry_delay)
-                time.sleep(retry_delay)
-                cumul_retry_delay += retry_delay
-                retry_delay *= 2
-            else:
-                raise(APIError("Retrying stopped after %d seconds. (cumulative: %d/%d)" % (self._max_cumul_retry_delay, cumul_retry_delay, self._max_cumul_retry_delay)))
-
-        log.debug("REST DELETE response:\n  headers: %s\n  status: %d\n  body: <omitted>", repr(dict(response.getheaders())), response.status)
 
         return contextlib.closing(response)
 
@@ -339,12 +277,6 @@ class API(AccessControlAPI, AccountAPI, BulkImportAPI, ConnectorAPI, DatabaseAPI
         # override given headers
         _headers.update(dict([ (key.lower(), value) for (key, value) in headers.items() ]))
         return (url, _headers)
-
-    def send_request(self, method, url, fields=None, body=None, **kwargs):
-        if body is None:
-            return self.http.request(method, url, fields=fields, **kwargs)
-        else:
-            return self.http.urlopen(method, url, body=body, **kwargs)
 
     def raise_error(self, msg, res, body):
         status_code = res.status
