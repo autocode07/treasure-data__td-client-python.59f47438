@@ -478,6 +478,23 @@ class Client(object):
             part_name (str): name of a part of the bulk import session
             format (str): format of data type (e.g. "msgpack", "json")
             file (str or file-like): a name of a file, or a file-like object contains the data
+
+        The format parameter is used to specify the format of the file. The following
+        formats are supported:
+
+        * ``"msgpack"``: MessagePack format
+        * ``"json"``: JSON format
+
+        If the format is not specified, the default is ``"guess"``. In this case, the
+        file extension will be used, NOT the datatype.
+
+        * ``converters`` is a dictionary used to specify a function that will
+          be used to parse individual columns, for instace ``{"col1", int}``.
+
+        The default behaviour is ``"guess"``, which makes a best-effort to decide
+        the column datatype. See `file import parameters`_ for more details.
+
+        Returns: None
         """
         return self.api.bulk_import_upload_file(name, part_name, format, file)
 

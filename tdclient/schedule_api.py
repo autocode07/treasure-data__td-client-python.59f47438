@@ -55,17 +55,19 @@ class ScheduleAPI(object):
                 query = m.get("query")
                 database = m.get("database")
                 result_url = m.get("result")
-                timezone = m.get("timezone", "UTC")
-                delay = m.get("delay")
-                next_time = self._parsedate(self.get_or_else(m, "next_time", "1970-01-01T00:00:00Z"), "%Y-%m-%dT%H:%M:%SZ")
-                priority = m.get("priority")
-                retry_limit = m.get("retry_limit")
-                return (name, cron, query, database, result_url, timezone, delay, next_time, priority, retry_limit, None) # same as database
-            return [ schedule(m) for m in js["schedules"] ]
+                return (name, cron, query, database, result_url)
+            return [schedule(m) for m in js["schedules"]]
 
     def update_schedule(self, name, params=None):
         """
         TODO: add docstring
+
+        Args:
+            name (str): Target scheduled query name.
+            params (dict): Extra parameteres.
+
+                - type (str):
+                    Query type. {"presto", "hive"}. Default: "hive"
         """
         params = {} if params is None else params
         with self.post("/v3/schedule/update/%s" % (urlquote(str(name))), params) as res:
