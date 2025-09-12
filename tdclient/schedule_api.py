@@ -8,7 +8,7 @@ try:
 except ImportError:
     from urllib import quote as urlquote
 
-class ScheduleAPI(object):
+class ScheduleAPI():
     ####
     ## Schedule API
     ##
