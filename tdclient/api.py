@@ -347,7 +347,6 @@ class API(AccessControlAPI, AccountAPI, BulkImportAPI, ConnectorAPI, DatabaseAPI
             return self.http.urlopen(method, url, body=body, **kwargs)
 
     def raise_error(self, msg, res, body):
-        status_code = res.status
         s = body.decode("utf-8")
         if status_code == 404:
             raise errors.NotFoundError("%s: %s" % (msg, s))

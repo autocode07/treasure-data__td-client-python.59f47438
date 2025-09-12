@@ -8,7 +8,7 @@ try:
 except ImportError:
     from urllib import quote as urlquote
 
-class ScheduleAPI(object):
+class ScheduleAPI():
     ####
     ## Schedule API
     ##
@@ -110,8 +110,6 @@ class ScheduleAPI(object):
             params = {"num": num}
         with self.post("/v3/schedule/run/%s/%s" % (urlquote(str(name)), urlquote(str(time))), params) as res:
             code, body = res.status, res.read()
-        if code != 200:
-            self.raise_error("Run schedule failed", res, body)
         js = self.checked_json(body, ["jobs"])
         def job(m):
             job_id = m.get("job_id")
