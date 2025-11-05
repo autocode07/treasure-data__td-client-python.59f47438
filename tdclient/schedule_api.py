@@ -9,23 +9,6 @@ except ImportError:
     from urllib import quote as urlquote
 
 class ScheduleAPI(object):
-    ####
-    ## Schedule API
-    ##
-
-    def create_schedule(self, name, params=None):
-        """
-        TODO: add docstring
-        => start:str
-        """
-        params = {} if params is None else params
-        params.update({"type": params.get("type", "hive")})
-        with self.post("/v3/schedule/create/%s" % (urlquote(str(name))), params) as res:
-            code, body = res.status, res.read()
-            if code != 200:
-                self.raise_error("Create schedule failed", res, body)
-            js = self.checked_json(body, ["start"])
-            return self._parsedate(self.get_or_else(js, "start", "1970-01-01T00:00:00Z"), "%Y-%m-%d %H:%M:%S %Z")
 
     def delete_schedule(self, name):
         """
